@@ -1,0 +1,62 @@
+--- a/src/authentication.rs
++++ b/src/authentication.rs
+@@ -64,10 +64,17 @@
+         .map_err(|e| e.to_string())
+ }
+ 
+-pub fn get_client_redirect_uri() -> String {
++enum ClientUriSuffix {
++    Ncspot,
++    Spotify,
++}
++
++fn get_client_redirect_uri(suffix: ClientUriSuffix) -> String {
+     let auth_port = find_free_port().expect("Could not find free port");
+-    let redirect_url = format!("http://127.0.0.1:{auth_port}/login");
+-    redirect_url
++    match suffix {
++        ClientUriSuffix::Ncspot => format!("http://127.0.0.1:{auth_port}/ncspot_login"),
++        ClientUriSuffix::Spotify => format!("http://127.0.0.1:{auth_port}/login"),
++    }
+ }
+ 
+ /// Get credentials for use with librespot. This first tries to get cached credentials. If no cached
+@@ -109,7 +116,7 @@
+ 
+     let client_builder = OAuthClientBuilder::new(
+         SPOTIFY_CLIENT_ID,
+-        &get_client_redirect_uri(),
++        &get_client_redirect_uri(ClientUriSuffix::Spotify),
+         OAUTH_SCOPES.to_vec(),
+     );
+     let oauth_client = client_builder.build().map_err(|e| e.to_string())?;
+@@ -138,13 +145,18 @@
+             info!("Access token expired, attempting to refresh..");
+             let client_builder = OAuthClientBuilder::new(
+                 NCSPOT_CLIENT_ID,
+-                &get_client_redirect_uri(),
++                &get_client_redirect_uri(ClientUriSuffix::Ncspot),
+                 NCSPOT_OAUTH_SCOPES.to_vec(),
+             );
+             if let Ok(oauth_client) = client_builder.build() {
+                 match oauth_client.refresh_token(refresh_token) {
+                     Ok(new_token) => {
+-                        let mapped = map_token(new_token);
++                        let mut mapped = map_token(new_token);
++                        // Spotify no longer rotates refresh tokens (2026-06-18), so a
++                        // refresh response may omit it. Keep the one we already have.
++                        if mapped.refresh_token.as_deref().unwrap_or("").is_empty() {
++                            mapped.refresh_token = Some(refresh_token.to_string());
++                        }
+                         let _ = fs::write(path, serde_json::to_string_pretty(&mapped).unwrap());
+                         return Ok(mapped);
+                     }
+@@ -168,7 +180,7 @@
+ 
+     let client_builder = OAuthClientBuilder::new(
+         NCSPOT_CLIENT_ID,
+-        &get_client_redirect_uri(),
++        &get_client_redirect_uri(ClientUriSuffix::Ncspot),
+         NCSPOT_OAUTH_SCOPES.to_vec(),
+     );
+     let oauth_client = client_builder.build().map_err(|e| e.to_string())?;

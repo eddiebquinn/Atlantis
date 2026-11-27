@@ -28,7 +28,23 @@
       # ncspot plays via librespot → pulse, so on 8ug8ear/spider it would
       # launch with no working sink. First-run auth is interactive OAuth
       # into ~/.config/ncspot, so nothing credential-shaped is declared here.
-      environment.systemPackages = [ pkgs.ncspot ];
+      #
+      # The pin carries ncspot 1.3.3, whose second (Web API) OAuth uses the
+      # `/login` redirect URI. That URI is only registered for librespot's
+      # client id, so Spotify answers "redirect_uri: Not matching
+      # configuration" and login can never finish. The patch backports
+      # upstream 06c3e344 (per-client redirect suffix) plus the refresh-token
+      # fix from 874a66b2 (Spotify stopped rotating refresh tokens on
+      # 2026-06-18, so 1.3.3 overwrote the good one with an empty string and
+      # forced a fresh login every day). Both are confined to
+      # src/authentication.rs; drop the patch when the pin ships >= 1.4.0.
+      environment.systemPackages = [
+        (pkgs.ncspot.overrideAttrs (old: {
+          patches =
+            (old.patches or [ ])
+            ++ [ ../../patches/ncspot-auth-backports.patch ];
+        }))
+      ];
 
       # Host-specific home config. Merges with the `users.eddie`
       # definition in modules/flake/home-manager.nix.
