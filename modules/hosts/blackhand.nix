@@ -2,7 +2,7 @@
 
 {
   flake.modules.nixos.blackhand =
-    { lib, ... }:
+    { lib, pkgs, ... }:
     {
       imports = [
         config.flake.modules.nixos.workstation
@@ -22,6 +22,13 @@
       users.users.eddie.extraGroups = lib.mkAfter [ "docker" ];
 
       system.stateVersion = "25.11";
+
+      # ncspot — TUI Spotify client. Scoped to blackhand because it is the
+      # only host importing `config.flake.modules.nixos.audio` (pipewire);
+      # ncspot plays via librespot → pulse, so on 8ug8ear/spider it would
+      # launch with no working sink. First-run auth is interactive OAuth
+      # into ~/.config/ncspot, so nothing credential-shaped is declared here.
+      environment.systemPackages = [ pkgs.ncspot ];
 
       # Host-specific home config. Merges with the `users.eddie`
       # definition in modules/flake/home-manager.nix.
