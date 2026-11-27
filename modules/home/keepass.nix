@@ -4,7 +4,7 @@
     {
       programs.keepassxc = {
         enable = true;
-        # Remove the 'settings' block completely so 
+        # Remove the 'settings' block completely so
         # KeePassXC can write to its config natively.
       };
 

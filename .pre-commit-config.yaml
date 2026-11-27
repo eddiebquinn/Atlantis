@@ -40,6 +40,11 @@ repos:
         # Catches leftover <<<<<<< markers from botched rebases.
       - id: end-of-file-fixer
       - id: trailing-whitespace
+        # Unified diffs render an unchanged blank line as a single space
+        # (the context marker), so any .patch file with blank context lines
+        # trips this hook by construction. Exclude the patch corpus; the
+        # files are only ever consumed by `patch -p1` in a build.
+        exclude: '^patches/.*\.patch$'
       - id: check-added-large-files
         # Don't accidentally commit the nixpkgs closure or a stray binary.
         args: ['--maxkb=1024']
