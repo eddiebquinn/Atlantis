@@ -261,8 +261,16 @@ ${lib.optionalString (m.transform != null) ("        transform = " + toString m.
         },
     })
 
-    -- §2.4a — core utility binds (Q kill, M logout, E file
-    hl.bind(mainMod .. " + Q", hl.dsp.window.kill())
+    -- §2.4a — core utility binds (Q close, M logout, E file
+    --
+    -- Q must be `close`, not `kill`. `kill` is SIGKILL to the client
+    -- PID; Chromium/Electron apps (VSCodium) run every window in one
+    -- process, so killing the focused window took all of them down.
+    -- `close` sends xdg_toplevel.close / WM_DELETE to that one window.
+    -- Verified against Hyprland 0.55.2, the pin in flake.lock:
+    -- src/config/shared/actions/ConfigActions.cpp — killWindow() calls
+    -- kill(pid, SIGKILL), closeWindow() calls window->sendClose().
+    hl.bind(mainMod .. " + Q", hl.dsp.window.close())
     hl.bind(mainMod .. " + M", hl.dsp.exit())
     hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
     hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
